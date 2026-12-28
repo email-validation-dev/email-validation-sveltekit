@@ -1,0 +1,49 @@
+{
+  "name": "@email-validation/sveltekit",
+  "version": "1.0.4",
+  "description": "Check the email address of a SvelteKit form action with the email-validation.org API before your code runs.",
+  "keywords": [
+    "sveltekit",
+    "svelte",
+    "form-actions",
+    "email",
+    "email-validation",
+    "email-verification",
+    "signup"
+  ],
+  "homepage": "https://email-validation.org/",
+  "author": "Email Validation LLC <support@email-validation.org>",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20.19"
+  },
+  "peerDependencies": {
+    "@sveltejs/kit": "^2.70.4 || ^3.4.1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/email-validation-dev/email-validation-sveltekit.git"
+  },
+  "bugs": {
+    "email": "support@email-validation.org"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
