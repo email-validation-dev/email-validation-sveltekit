@@ -2,6 +2,18 @@
 
 All notable changes to `@email-validation/sveltekit`. Semantic Versioning.
 
+## [1.1.1] - 2026-12-30
+
+- Clearer documentation of `onResult`. Please do not log `didYouMean` or `message`.
+
+## [1.1.0] - 2026-12-29
+
+- `stopOnRemove`: also refuses every address whose result has the action `remove`, whatever its status and whatever
+  `stopOn` says. A known spam trap or complainer is `valid` with the action `remove`; the person gets the code
+  `email_refused` and a neutral sentence. An `unknown` result is never refused by it. It is off unless you set it, so
+  an update alone refuses nobody else. To turn it on: `withEmailValidation(action, { stopOnRemove: true })`, as the
+  example now does; `createEmailCheck` takes it too. An outcome now also has `action`.
+
 ## [1.0.4] - 2026-12-25
 
 - Security fixes. Please update to 1.0.4.

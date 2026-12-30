@@ -7,7 +7,10 @@ export type Region = keyof typeof API_ORIGINS;
 /** The five statuses an answer can have. */
 export declare const STATUSES: readonly ["valid", "invalid", "catch_all", "unknown", "disposable"];
 export type Status = (typeof STATUSES)[number];
-/** The statuses a request can be stopped for. `valid` always goes through. */
+declare const ACTIONS: readonly ['send', 'send_with_caution', 'remove', 'retry_later'];
+/** What our API says to do with an address. */
+export type Action = (typeof ACTIONS)[number];
+/** The statuses `stopOn` takes. `valid` goes through, unless `stopOnRemove` stops its action. */
 export declare const STOPPABLE: readonly ["invalid", "disposable", "catch_all", "unknown"];
 export type StoppableStatus = (typeof STOPPABLE)[number];
 /** Stopped unless you choose otherwise: a mailbox that cannot receive mail, and throwaway inboxes. */
@@ -28,6 +31,7 @@ export declare const MAX_PAUSE_S = 300;
 export declare const MESSAGES: Readonly<{
     invalid: "This address cannot receive email. Please check it for typos.";
     disposable: "Please use a permanent email address, not a disposable one.";
+    refused: "Please use a different email address.";
     catch_all: "We could not confirm that this address can receive email. Please use another address.";
     unknown: "We could not confirm that this address can receive email. Please try again or use another address.";
     unavailable: "We could not check this address right now. Please try again in a moment.";
@@ -38,7 +42,7 @@ export type Verdict = keyof typeof MESSAGES;
  * the ones in {@link UNAVAILABLE} stop it with the `unavailable` message.
  * - `no_email`: the field is missing or empty; `malformed`: not an address (never sent). Your own validation answers a
  *   text that is none, a number or a tick box; a file, or a list with an `@` in it (two different addresses
- *   too), is refused with the `invalid` message unless `stopOn` is empty;
+ *   too), is refused with the `invalid` message unless `stopOn` is empty and `stopOnRemove` is off;
  * - `unsupported_body`, `unreadable_body`, `body_too_large`, `body_incomplete`: the request body is not JSON or a form,
  *   does not parse, is over `maxBodyBytes`, or holds fewer bytes than its Content-Length says;
  * - `no_key`: no API key; `bad_region`: the region is neither `us` nor `eu`;
@@ -57,6 +61,8 @@ export interface EmailCheckOutcome {
     checked: boolean;
     status: Status | null;
     reason: string | null;
+    /** What our API says to do: `send`, `send_with_caution`, `remove` or `retry_later`. For your code, not for the person. */
+    action: Action | null;
     /** The answer's `disposable` flag. */
     disposable: boolean;
     /** A suggested correction for a typo, when the API has one (it is an address: show it, do not log it). */
@@ -70,7 +76,7 @@ export interface EmailCheckOutcome {
         code: string;
         httpStatus: number;
     } | null;
-    /** When stopped: which message (`invalid`, `disposable`, `catch_all`, `unknown` or `unavailable`). */
+    /** When stopped: which message (`invalid`, `disposable`, `refused`, `catch_all`, `unknown` or `unavailable`). */
     verdict: Verdict | null;
     /** When stopped: `email_<verdict>`, a stable code for your form or API client. */
     code: string | null;
@@ -87,8 +93,14 @@ export interface EmailCheckOptions {
      * where the server has no environment variables.
      */
     region?: string;
-    /** The statuses that stop a request. Default `['invalid', 'disposable']`; `[]` stops nothing. `valid` never stops. */
+    /** The statuses that stop a request. Default `['invalid', 'disposable']`; `[]` stops nothing. `valid` is not one of them. */
     stopOn?: readonly StoppableStatus[];
+    /**
+     * Also stops every result whose action is `remove`, whatever its status and whatever `stopOn` says: a known spam trap
+     * or complainer is `valid` with the action `remove`. An `unknown` result is never stopped by it. Default `false`: only
+     * `stopOn` decides.
+     */
+    stopOnRemove?: boolean;
     /** `false`: a check that cannot finish (see {@link UNAVAILABLE}) stops the request. Default `true`. */
     failOpen?: boolean;
     /** How long a request waits for our answer, in milliseconds. Default 8000. Nothing is retried. */
@@ -134,3 +146,4 @@ export declare function createEmailCheck(options?: EmailCheckOptions): (email: u
  * `unchecked; reason=timeout` (with `; code=…; http=…` for our API's errors).
  */
 export declare function describeOutcome(outcome: EmailCheckOutcome): string;
+export {};

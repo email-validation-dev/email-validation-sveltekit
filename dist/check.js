@@ -13,7 +13,8 @@ export const API_ORIGINS = Object.freeze({
 });
 /** The five statuses an answer can have. */
 export const STATUSES = Object.freeze(['valid', 'invalid', 'catch_all', 'unknown', 'disposable']);
-/** The statuses a request can be stopped for. `valid` always goes through. */
+const ACTIONS = ['send', 'send_with_caution', 'remove', 'retry_later'];
+/** The statuses `stopOn` takes. `valid` goes through, unless `stopOnRemove` stops its action. */
 export const STOPPABLE = Object.freeze(['invalid', 'disposable', 'catch_all', 'unknown']);
 /** Stopped unless you choose otherwise: a mailbox that cannot receive mail, and throwaway inboxes. */
 export const DEFAULT_STOP_ON = Object.freeze(['invalid', 'disposable']);
@@ -33,6 +34,8 @@ export const MAX_PAUSE_S = 300;
 export const MESSAGES = Object.freeze({
     invalid: 'This address cannot receive email. Please check it for typos.',
     disposable: 'Please use a permanent email address, not a disposable one.',
+    // a `valid` address stopped only for its action (`stopOnRemove`): the person is not told why
+    refused: 'Please use a different email address.',
     catch_all: 'We could not confirm that this address can receive email. Please use another address.',
     unknown: 'We could not confirm that this address can receive email. Please try again or use another address.',
     unavailable: 'We could not check this address right now. Please try again in a moment.',
@@ -131,7 +134,7 @@ function settings(options) {
     if (inBrowser()) {
         fail('this package runs on the server only (an action, a server route, middleware), never in the browser.');
     }
-    const { apiKey, region, stopOn, failOpen, timeoutMs, apiTimeout, messages, onResult } = options;
+    const { apiKey, region, stopOn, stopOnRemove, failOpen, timeoutMs, apiTimeout, messages, onResult } = options;
     if (apiKey !== undefined && (typeof apiKey !== 'string' || !/^\S+$/.test(apiKey))) {
         fail('apiKey must be a non-empty string without spaces (or leave it out to use EV_API_KEY).');
     }
@@ -148,6 +151,8 @@ function settings(options) {
             }
         }
     }
+    if (stopOnRemove !== undefined && typeof stopOnRemove !== 'boolean')
+        fail('stopOnRemove must be true or false.');
     if (failOpen !== undefined && typeof failOpen !== 'boolean')
         fail('failOpen must be true or false.');
     // a timer longer than 2^31 - 1 ms fires at once in Node.js and browsers
@@ -180,6 +185,7 @@ function settings(options) {
         apiKey,
         region: region === undefined ? undefined : evRegion(region),
         stopOn: Object.freeze([...new Set(stopOn ?? DEFAULT_STOP_ON)]),
+        stopOnRemove: stopOnRemove ?? false,
         failOpen: failOpen ?? true,
         timeoutMs: timeoutMs ?? DEFAULT_TIMEOUT_MS,
         apiTimeout: apiTimeout ?? DEFAULT_API_TIMEOUT,
@@ -194,6 +200,7 @@ function blank() {
         checked: false,
         status: null,
         reason: null,
+        action: null,
         disposable: false,
         didYouMean: null,
         requestId: null,
@@ -357,6 +364,7 @@ export function createChecker(options = {}) {
                 checked: true,
                 status: record.status,
                 reason: reasonOf(record.reason, apiKey),
+                action: ACTIONS.find((action) => action === record.action) ?? null,
                 disposable: record.disposable === true,
                 didYouMean: looksLikeAddress(record.did_you_mean) && !sharesKey(record.did_you_mean, apiKey)
                     ? record.did_you_mean.trim()
@@ -386,6 +394,10 @@ export function createChecker(options = {}) {
         // a `valid` (or other) answer flagged disposable stops too while `disposable` is stopped
         if (outcome.disposable && s.stopOn.includes('disposable'))
             return stopped(outcome, 'disposable');
+        // an answer without an action, or with one we do not know, is never stopped for it; nor is an unknown result
+        if (s.stopOnRemove && outcome.action === 'remove' && status !== 'unknown') {
+            return stopped(outcome, status === 'valid' ? 'refused' : status);
+        }
         return outcome;
     }
     async function check(email) {
@@ -396,7 +408,7 @@ export function createChecker(options = {}) {
             if (typeof email !== 'string') {
                 // code that turns it back into one text would keep an address nobody checked
                 const outcome = skipped('malformed');
-                return s.stopOn.length > 0 && holdsAddress(email) ? stopped(outcome, 'invalid') : outcome;
+                return (s.stopOn.length > 0 || s.stopOnRemove) && holdsAddress(email) ? stopped(outcome, 'invalid') : outcome;
             }
             if (!looksLikeAddress(email))
                 return skipped('malformed');

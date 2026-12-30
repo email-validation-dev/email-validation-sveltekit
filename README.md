@@ -22,13 +22,14 @@ package. In SvelteKit 2 one of them stays open and is fixed only in 3: please mo
   package throws at once.
 - **Fails open.** If our API cannot answer (timeout, network, our error, no key, a 429 pause), the action runs as if
   the address were fine. `failOpen: false` refuses instead, with status 503.
-- **Stops `invalid` and `disposable` by default** (`stopOn` changes it; `valid` always goes through; an `unknown`
-  caused by our own timeout or error never stops anyone).
+- **Stops `invalid` and `disposable` by default** (`stopOn` changes it; `stopOnRemove: true` also stops
+  known spam traps and complainers, which are `valid` with the action `remove`; an `unknown` caused by our
+  own timeout or error never stops anyone).
 - **Says when it cannot check.** With a missing or refused key, or no credits left, every address goes through and your
   server's log has one line, at most one an hour from each running instance, that starts with
   `email-validation.org: addresses are not checked`.
-- **Never logs the address or the key.** The address and the key never reach a log, an error or the outcome you get (only `didYouMean`, a
-  suggested correction, is an address: show it, do not log it).
+- **Never logs the address or the key.** The address and the key never reach a log, an error or the outcome you get (only the
+  suggested correction, in `didYouMean` and in our own `message`, is an address: show it, do not log it).
 
 ## Quickstart
 
@@ -42,7 +43,7 @@ export const actions = {
     const data = await request.formData(); // the body is still unread: the check read a clone
     // … create the account
     return { ok: true };
-  }),
+  }, { stopOnRemove: true }),
 } satisfies Actions;
 ```
 
@@ -62,14 +63,14 @@ export const actions = {
 
 A stopped address gets `fail(422, { emailError: { field, code, message } })` (SvelteKit's own `fail()`), so the page's
 `form` prop holds the sentence to show, and your action does not run. `code` is `email_invalid`, `email_disposable`,
-`email_catch_all`, `email_unknown` or `email_unavailable`.
+`email_refused` (stopped only by `stopOnRemove`), `email_catch_all`, `email_unknown` or `email_unavailable`.
 
 Inside your own action instead (for example to send the other values back):
 
 ```ts
 import { createEmailCheck, emailFailure } from '@email-validation/sveltekit';
 
-const checkEmail = createEmailCheck(); // once per module: a 429 pause is shared by its requests
+const checkEmail = createEmailCheck({ stopOnRemove: true }); // once per module: a 429 pause is shared by its requests
 
 export const actions = {
   default: async ({ request }) => {
@@ -90,11 +91,12 @@ export const actions = {
 | `apiKey` | `EV_API_KEY` | your key; pass `region` beside it (keys need the "Validate addresses" permission) |
 | `region` | `EV_REGION`, else `us` | `eu` sends checks to `https://api-eu.email-validation.org` (EU data residency; same key and credits); nothing is checked with any other value, a blank one too |
 | `stopOn` | `['invalid', 'disposable']` | the statuses that stop: any of `invalid`, `disposable`, `catch_all`, `unknown`; `[]` stops nothing |
+| `stopOnRemove` | `false` | `true`, as in the samples above, also stops every result with the action `remove`, whatever its status and whatever `stopOn` says: a known spam trap or complainer is `valid` with `remove`. An `unknown` result is never stopped by it |
 | `failOpen` | `true` | `false`: a check that cannot finish refuses with 503 and `email_unavailable` |
 | `timeoutMs` | `8000` | how long the request waits for our answer; nothing is retried |
 | `apiTimeout` | `5` | seconds our API may spend on the check (5 to 15) |
 | `messages` | the package's | your own sentences, by verdict (`invalid`, `disposable`, `catch_all`, `unknown`, `unavailable`) |
-| `onResult` | none | called once with each outcome (no address, no key); its errors are ignored |
+| `onResult` | none | called once with each outcome: never the checked address or the key, but the suggested correction in `didYouMean` and in our own `message` is an address too, so do not log these two; its errors are ignored |
 | `fetch` | global `fetch` | for tests |
 
 `withEmailValidation` also takes `field` (the form field or JSON key, default `email`, or a function of the parsed
@@ -110,8 +112,9 @@ One `POST /v1/validate` per checked request, to `https://api.email-validation.or
 from `request.clone()`, so your action reads it as usual. JSON is read under every content type, as
 `request.json()` does. Not an address (`malformed`), no field (`no_email`), a body that is neither JSON nor a form, an
 encoded or oversized one: nothing is sent and the action runs. A file, or a list with an `@`
-in it (two different addresses too), is refused unless `stopOn` is empty. After a 429 or 503 no check is sent
-for the `Retry-After` time (30 seconds without one, at most 300). The outcome never holds the address or the key.
+in it (two different addresses too), is refused unless `stopOn` is empty and `stopOnRemove` is off. After a 429 or 503 no check is sent
+for the `Retry-After` time (30 seconds without one, at most 300). The outcome never holds the checked address or the key;
+`didYouMean` and our own `message` can hold the corrected one.
 
 ## Without `process.env`: pass the key and the region together
 
@@ -122,7 +125,7 @@ The package reads `EV_API_KEY` and `EV_REGION` from `process.env` only. Where yo
 import { env } from '$env/dynamic/private';
 import { createEmailCheck } from '@email-validation/sveltekit';
 
-const checkEmail = createEmailCheck({ apiKey: env.EV_API_KEY, region: 'eu' }); // or 'us'
+const checkEmail = createEmailCheck({ apiKey: env.EV_API_KEY, region: 'eu', stopOnRemove: true }); // or 'us'
 ```
 
 With the key alone, the package says once in the log that no region was given, and checks in the US. With a blank region

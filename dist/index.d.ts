@@ -1,14 +1,14 @@
 import type { EmailCheckOutcome } from './check.ts';
 import { type GuardOptions } from './guard.ts';
 export { type BodyOptions, DEFAULT_MAX_BODY_BYTES, type ParsedBody } from './body.ts';
-export { API_ORIGINS, createEmailCheck, DEFAULT_API_TIMEOUT, DEFAULT_STOP_ON, DEFAULT_TIMEOUT_MS, describeOutcome, type EmailCheckOptions, type EmailCheckOutcome, type FetchFn, MESSAGES, NEVER_STOP_REASONS, type Region, STATUSES, STOPPABLE, type Status, type StoppableStatus, UNAVAILABLE, type Unchecked, type Verdict, } from './check.ts';
+export { type Action, API_ORIGINS, createEmailCheck, DEFAULT_API_TIMEOUT, DEFAULT_STOP_ON, DEFAULT_TIMEOUT_MS, describeOutcome, type EmailCheckOptions, type EmailCheckOutcome, type FetchFn, MESSAGES, NEVER_STOP_REASONS, type Region, STATUSES, STOPPABLE, type Status, type StoppableStatus, UNAVAILABLE, type Unchecked, type Verdict, } from './check.ts';
 export { stopResponse } from './guard.ts';
 export { PACKAGE, USER_AGENT, VERSION } from './version.ts';
 /** What the page's `form` prop holds after a refusal: `form?.emailError?.message`. */
 export interface EmailError {
     /** The form field that holds the address (the `field` option when it is a name, else `email`). */
     field: string;
-    /** `email_invalid`, `email_disposable`, `email_catch_all`, `email_unknown` or `email_unavailable`. */
+    /** `email_invalid`, `email_disposable`, `email_refused`, `email_catch_all`, `email_unknown` or `email_unavailable`. */
     code: string;
     /** The sentence for the person (yours from `messages`, else the package's). */
     message: string;

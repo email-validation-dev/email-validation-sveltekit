@@ -16,6 +16,7 @@ export interface GuardOptions extends EmailCheckOptions, BodyOptions {
 /**
  * The default refusal: HTTP 422 (503 for `unavailable`, with `failOpen: false`), `Cache-Control: no-store`, as JSON
  * `{"error":{"code","message","status"}}` when the request sent or accepts JSON, else the message as plain text.
+ * For the code `email_refused` that `status` is null.
  */
 export declare function stopResponse(outcome: EmailCheckOutcome, request: Request): Response;
 export interface Guard {

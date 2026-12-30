@@ -9,17 +9,20 @@ import { PACKAGE } from './version.js';
 /**
  * The default refusal: HTTP 422 (503 for `unavailable`, with `failOpen: false`), `Cache-Control: no-store`, as JSON
  * `{"error":{"code","message","status"}}` when the request sent or accepts JSON, else the message as plain text.
+ * For the code `email_refused` that `status` is null.
  */
 export function stopResponse(outcome, request) {
-    const status = outcome.verdict === 'unavailable' ? 503 : 422;
+    const httpStatus = outcome.verdict === 'unavailable' ? 503 : 422;
+    // refused only for its action: the answer does not say `valid`, which would tell a stranger what we know of the address
+    const status = outcome.verdict === 'refused' ? null : outcome.status;
     const wantsJson = /\bjson\b/i.test(request.headers.get('content-type') ?? '') ||
         /application\/json/i.test(request.headers.get('accept') ?? '');
     const headers = { 'Cache-Control': 'no-store' };
     if (wantsJson) {
-        return Response.json({ error: { code: outcome.code, message: outcome.message, status: outcome.status } }, { status, headers });
+        return Response.json({ error: { code: outcome.code, message: outcome.message, status } }, { status: httpStatus, headers });
     }
     return new Response(outcome.message, {
-        status,
+        status: httpStatus,
         headers: { ...headers, 'Content-Type': 'text/plain; charset=utf-8' },
     });
 }
