@@ -2,6 +2,11 @@
 
 All notable changes to `@email-validation/sveltekit`. Semantic Versioning.
 
+## [1.1.2] - 2027-01-01
+
+- The instructions in the download now install the package from npm. No change in the code. Please update to
+  1.1.2.
+
 ## [1.1.1] - 2026-12-30
 
 - Clearer documentation of `onResult`. Please do not log `didYouMean` or `message`.

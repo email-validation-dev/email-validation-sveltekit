@@ -1,6 +1,6 @@
 {
   "name": "@email-validation/sveltekit",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "description": "Check the email address of a SvelteKit form action with the email-validation.org API before your code runs.",
   "keywords": [
     "sveltekit",
