@@ -2,6 +2,11 @@
 
 All notable changes to `@email-validation/sveltekit`. Semantic Versioning.
 
+## [1.1.3] - 2027-01-01
+
+- In a built app, a refused address got SvelteKit's "Internal Error" page (500) instead of the message in your form. Now
+  the form shows the message, as it did in development. The address was refused before, too. Please update to 1.1.3.
+
 ## [1.1.2] - 2027-01-01
 
 - The instructions in the download now install the package from npm. No change in the code. Please update to

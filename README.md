@@ -4,13 +4,17 @@ Check the email address of a sign-up, contact or newsletter form in a SvelteKit 
 (SvelteKit 3.4.1 or later, or 2.70.4 or a later 2.x)
 with the [email-validation.org](https://email-validation.org) API before your code runs.
 
-Install it in your SvelteKit app (it has no dependencies; `@sveltejs/kit` is a peer your app already has):
+Install it in your SvelteKit app (it has no dependencies; `@sveltejs/kit` and `svelte` are peers your app already has):
 
 ```bash
 npm install @email-validation/sveltekit
 ```
 
-Tested against a stand-in of SvelteKit's `fail()` and `ActionFailure` written from its source, not yet in a real SvelteKit app.
+We ran version 1.1.3 in a new SvelteKit 3.7.1 app and a new 2.70.4 app, in development and built with `adapter-node`,
+against a copy of our API. We have not yet tried it in a real production app.
+
+**Have a version before 1.1.3? Please update.** In a built app, a refused address got SvelteKit's "Internal Error" page
+(500) instead of the message in your form.
 
 **Have a SvelteKit 3 older than 3.4.1, or a 2 older than 2.70.4? Update it: `npm install @sveltejs/kit@3` (or, to stay
 on 2, `@sveltejs/kit@2`).** Older versions have [published
