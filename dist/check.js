@@ -242,6 +242,41 @@ function requestIdOf(value, key) {
 function reasonOf(value, key) {
     return typeof value === 'string' && /^[a-z_]{1,64}$/.test(value) && !sharesKey(value, key) ? value : null;
 }
+/** The form under which two texts are the same address: the one rule of all our packages. */
+function addressKey(text) {
+    const at = text.lastIndexOf('@') + 1;
+    const name = text.slice(0, at).replace(/[A-Z]/g, (c) => c.toLowerCase());
+    const domain = text.slice(at).replace(/[^\u0530-\u1dff\u1f00-\uffff]+/g, (typed) => typed.toLowerCase());
+    const own = domain.includes('\u03c2') || domain !== domain.normalize('NFC');
+    return name + (own ? `${text.slice(at)} ` : domain);
+}
+/**
+ * Whether an answer is about the address we sent: a verdict on another one, or on none, is no result. An international
+ * domain may come back in its ASCII form. With the reason `normalized` our API took the dots at the ends of the name
+ * away, so the address we sent may lose them; the one in the answer never does.
+ */
+function isAbout(answer, sent) {
+    if (typeof answer.email !== 'string')
+        return false;
+    const got = addressKey(answer.email.trim());
+    const at = sent.lastIndexOf('@');
+    const domain = sent.slice(at + 1);
+    const names = [sent.slice(0, at)];
+    const domains = [domain];
+    const bare = sent.slice(0, at).replace(/^\.+|\.{1,254}$/g, '');
+    if (answer.reason === 'normalized' && bare !== '')
+        names.push(bare);
+    // only letters outside ASCII have another form; a sign that a URL reads otherwise is in no domain
+    if (/[^ -~]/.test(domain) && !/[/?#:\\%]/.test(domain)) {
+        try {
+            domains.push(new URL(`http://${domain}`).hostname.replace(/\.$/, ''));
+        }
+        catch {
+            // no domain: then only the text we sent counts
+        }
+    }
+    return names.some((name) => domains.some((one) => addressKey(`${name}@${one}`) === got));
+}
 const said = new Set();
 /** One line in the log, once per server process or isolate: never a value, the address or the key. */
 function sayOnce(line) {
@@ -356,15 +391,17 @@ export function createChecker(options = {}) {
         const record = asRecord(body);
         const headerId = requestIdOf(response.headers.get('x-request-id'), apiKey);
         if (response.status === 200) {
-            if (typeof record.status !== 'string' || !STATUSES.includes(record.status)) {
+            const status = STATUSES.find((one) => one === record.status);
+            const action = ACTIONS.find((one) => one === record.action);
+            // only a complete answer about this address decides; anything else counts as not checked
+            if (!status || !action || !isAbout(record, email))
                 return skipped('unexpected_response');
-            }
             const outcome = {
                 ...blank(),
                 checked: true,
-                status: record.status,
+                status,
                 reason: reasonOf(record.reason, apiKey),
-                action: ACTIONS.find((action) => action === record.action) ?? null,
+                action,
                 disposable: record.disposable === true,
                 didYouMean: looksLikeAddress(record.did_you_mean) && !sharesKey(record.did_you_mean, apiKey)
                     ? record.did_you_mean.trim()
@@ -394,7 +431,7 @@ export function createChecker(options = {}) {
         // a `valid` (or other) answer flagged disposable stops too while `disposable` is stopped
         if (outcome.disposable && s.stopOn.includes('disposable'))
             return stopped(outcome, 'disposable');
-        // an answer without an action, or with one we do not know, is never stopped for it; nor is an unknown result
+        // an unknown result is never stopped for its action
         if (s.stopOnRemove && outcome.action === 'remove' && status !== 'unknown') {
             return stopped(outcome, status === 'valid' ? 'refused' : status);
         }

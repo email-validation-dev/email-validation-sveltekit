@@ -48,7 +48,7 @@ export type Verdict = keyof typeof MESSAGES;
  * - `no_key`: no API key; `bad_region`: the region is neither `us` nor `eu`;
  * - `paused`: our API asked to wait (429 or 503) and that time has not passed;
  * - `timeout`, `network_error`, `redirect`, `api_error` (our error `code` and HTTP status in `error`),
- *   `unexpected_response`, `unexpected_error`: the check could not finish.
+ *   `unexpected_response` (no complete answer about this address), `unexpected_error`: the check could not finish.
  */
 export type Unchecked = 'no_email' | 'malformed' | 'unsupported_body' | 'unreadable_body' | 'body_too_large' | 'body_incomplete' | 'no_key' | 'bad_region' | 'paused' | 'timeout' | 'network_error' | 'redirect' | 'api_error' | 'unexpected_response' | 'unexpected_error';
 /** The reasons that mean a check could not finish: with `failOpen: false` they stop the request. */

@@ -2,6 +2,12 @@
 
 All notable changes to `@email-validation/sveltekit`. Semantic Versioning.
 
+## [1.1.4] - 2027-01-02
+
+- An answer counts only when it is about the address that was asked and has a status and an action of ours. Any other is
+  `unexpected_response`: the address counts as not checked, and `failOpen` decides. Before, its verdict was taken for the
+  address that was asked. Our API does not send such an answer. Please update to 1.1.4.
+
 ## [1.1.3] - 2027-01-01
 
 - In a built app, a refused address got SvelteKit's "Internal Error" page (500) instead of the message in your form. Now
